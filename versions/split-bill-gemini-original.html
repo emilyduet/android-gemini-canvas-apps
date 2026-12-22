@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>聚餐分帳小工具</title>
+    <style>
+        /* 基礎重設與系統字型（離線可用） */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-font-smoothing: antialiased;
+            background-color: #f3f4f6;
+            color: #1f2937;
+            padding-bottom: 16rem;
+            line-height: 1.5;
+        }
+        button, input {
+            font-family: inherit;
+        }
+        button {
+            cursor: pointer;
+            border: none;
+            background: transparent;
+        }
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border-width: 0;
+        }
+        .truncate {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* 頂部標題列 */
+        .app-header {
+            background-color: #059669;
+            color: #ffffff;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+        .header-inner {
+            max-width: 28rem;
+            margin: 0 auto;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .header-emoji {
+            font-size: 1.5rem;
+            line-height: 1;
+        }
+        .header-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: 0.025em;
+        }
+        .btn-reset {
+            font-size: 0.75rem;
+            background-color: #047857;
+            color: #ffffff;
+            padding: 0.375rem 0.75rem;
+            border-radius: 9999px;
+            font-weight: 500;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        .btn-reset:hover {
+            background-color: #065f46;
+        }
+        .btn-reset:active {
+            transform: scale(0.95);
+        }
+
+        /* 主要內容區 */
+        .app-main {
+            max-width: 28rem;
+            margin: 0 auto;
+            padding: 1.25rem 1rem 0;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        /* 卡片區塊 */
+        .card {
+            background-color: #ffffff;
+            border-radius: 1.5rem;
+            padding: 1.25rem;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            border: 1px solid #f3f4f6;
+        }
+        .card-compact {
+            padding: 1rem;
+        }
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+        }
+        .section-title {
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: #1f2937;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .badge-count-emerald {
+            font-size: 0.75rem;
+            background-color: #d1fae5;
+            color: #047857;
+            padding: 0.125rem 0.5rem;
+            border-radius: 9999px;
+            font-weight: 700;
+        }
+        .badge-count-gray {
+            font-size: 0.75rem;
+            background-color: #e5e7eb;
+            color: #374151;
+            padding: 0.125rem 0.5rem;
+            border-radius: 9999px;
+            font-weight: 700;
+        }
+
+        /* 輸入框與按鈕 */
+        .input-row {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .mb-4 { margin-bottom: 1rem; }
+        .mb-3 { margin-bottom: 0.75rem; }
+        .mb-2 { margin-bottom: 0.5rem; }
+        .input-field {
+            background-color: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 1rem;
+            padding: 0.75rem 1rem;
+            font-size: 1rem;
+            color: #1f2937;
+            width: 100%;
+            min-width: 0;
+            transition: all 0.15s ease;
+            outline: none;
+        }
+        .input-field:focus {
+            background-color: #ffffff;
+            border-color: #10b981;
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.35);
+        }
+        .input-dish-name {
+            flex: 2;
+            padding: 0.875rem 0.875rem;
+        }
+        .input-dish-price {
+            flex: 1;
+            padding: 0.875rem 0.75rem;
+        }
+        .flex-1 {
+            flex: 1;
+        }
+        .btn-add-friend {
+            background-color: #059669;
+            color: #ffffff;
+            font-weight: 700;
+            padding: 0.75rem 1.25rem;
+            border-radius: 1rem;
+            font-size: 1rem;
+            white-space: nowrap;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        .btn-add-friend:hover {
+            background-color: #047857;
+        }
+        .btn-add-friend:active {
+            transform: scale(0.95);
+        }
+
+        /* 朋友標籤列表 */
+        .friends-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .empty-friends {
+            font-size: 0.875rem;
+            color: #9ca3af;
+            padding: 0.5rem 0;
+        }
+        .friend-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            background-color: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            color: #064e3b;
+            padding: 0.5rem 0.5rem 0.5rem 1rem;
+            border-radius: 1rem;
+            font-size: 1rem;
+            font-weight: 500;
+        }
+        .btn-remove-friend {
+            width: 1.75rem;
+            height: 1.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            color: #059669;
+            font-size: 1.125rem;
+            line-height: 1;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .btn-remove-friend:hover {
+            background-color: #a7f3d0;
+        }
+        .btn-remove-friend:active {
+            background-color: #fee2e2;
+            color: #dc2626;
+        }
+
+        /* 新增菜色區 */
+        .space-y-3 > * + * {
+            margin-top: 0.75rem;
+        }
+        .eaters-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        .eaters-label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #6b7280;
+        }
+        .btn-toggle-all {
+            font-size: 0.75rem;
+            color: #059669;
+            font-weight: 700;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.5rem;
+        }
+        .btn-toggle-all:active {
+            background-color: #ecfdf5;
+        }
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.5rem;
+        }
+        .empty-eaters-hint {
+            grid-column: span 3 / span 3;
+            font-size: 0.875rem;
+            color: #9ca3af;
+            padding: 0.5rem 0;
+            text-align: center;
+            background-color: #f9fafb;
+            border-radius: 0.75rem;
+        }
+        .btn-eater {
+            padding: 0.75rem 0.5rem;
+            border-radius: 1rem;
+            font-size: 0.875rem;
+            font-weight: 700;
+            border: 2px solid #e5e7eb;
+            background-color: #f9fafb;
+            color: #6b7280;
+            transition: transform 0.15s ease, all 0.15s ease;
+        }
+        .btn-eater:active {
+            transform: scale(0.95);
+        }
+        .btn-eater.selected {
+            background-color: #059669;
+            border-color: #059669;
+            color: #ffffff;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        }
+        .btn-add-dish {
+            width: 100%;
+            margin-top: 0.5rem;
+            background-color: #111827;
+            color: #ffffff;
+            font-weight: 700;
+            padding: 1rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            font-size: 1.125rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        .btn-add-dish:hover {
+            background-color: #1f2937;
+        }
+        .btn-add-dish:active {
+            transform: scale(0.98);
+        }
+
+        /* 已點明細區 */
+        .empty-dishes {
+            background-color: #ffffff;
+            border-radius: 1.5rem;
+            padding: 2rem;
+            text-align: center;
+            border: 1px dashed #d1d5db;
+        }
+        .empty-dishes-emoji {
+            font-size: 1.875rem;
+            margin-bottom: 0.5rem;
+        }
+        .empty-dishes-text {
+            color: #6b7280;
+            font-weight: 500;
+        }
+        .dish-card-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+        }
+        .dish-name {
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: #111827;
+        }
+        .dish-meta {
+            font-size: 0.75rem;
+            color: #6b7280;
+            margin-top: 0.125rem;
+        }
+        .dish-warn {
+            color: #ef4444;
+            font-weight: 700;
+        }
+        .dish-price-wrap {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .dish-price {
+            font-size: 1.25rem;
+            font-weight: 900;
+            color: #059669;
+        }
+        .btn-delete-dish {
+            width: 2.25rem;
+            height: 2.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.75rem;
+            background-color: #f3f4f6;
+            color: #9ca3af;
+            transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+        }
+        .btn-delete-dish:hover {
+            background-color: #fef2f2;
+            color: #ef4444;
+        }
+        .btn-delete-dish:active {
+            transform: scale(0.95);
+        }
+        .btn-delete-dish svg {
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+        .dish-eaters-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.375rem;
+            padding-top: 0.5rem;
+            border-top: 1px solid #f9fafb;
+        }
+        .btn-dish-eater {
+            padding: 0.5rem 0.875rem;
+            border-radius: 0.75rem;
+            font-size: 0.875rem;
+            font-weight: 700;
+            border: 1px solid #e5e7eb;
+            background-color: #f9fafb;
+            color: #9ca3af;
+            text-decoration: line-through;
+            transition: transform 0.15s ease, all 0.15s ease;
+        }
+        .btn-dish-eater:active {
+            transform: scale(0.95);
+        }
+        .btn-dish-eater.ate {
+            background-color: #ecfdf5;
+            border-color: #6ee7b7;
+            color: #047857;
+            text-decoration: none;
+        }
+
+        /* 服務費開關 */
+        .service-charge-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .service-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #1f2937;
+        }
+        .service-desc {
+            font-size: 0.75rem;
+            color: #6b7280;
+            margin-top: 0.125rem;
+        }
+        .switch-wrap {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            cursor: pointer;
+            padding: 0.25rem;
+        }
+        .switch-track {
+            width: 3.5rem;
+            height: 2rem;
+            background-color: #e5e7eb;
+            border-radius: 9999px;
+            position: relative;
+            transition: background-color 0.2s ease;
+        }
+        .switch-track::after {
+            content: '';
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            width: 1.5rem;
+            height: 1.5rem;
+            background-color: #ffffff;
+            border: 1px solid #d1d5db;
+            border-radius: 9999px;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+        .switch-input:checked + .switch-track {
+            background-color: #10b981;
+        }
+        .switch-input:checked + .switch-track::after {
+            transform: translateX(1.5rem);
+            border-color: #ffffff;
+        }
+
+        /* 底部固定結算面板 */
+        .bottom-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: #ffffff;
+            border-top: 1px solid #e5e7eb;
+            box-shadow: 0 -10px 25px -5px rgba(0, 0, 0, 0.08);
+            z-index: 30;
+            border-top-left-radius: 1.5rem;
+            border-top-right-radius: 1.5rem;
+            transition: transform 0.2s ease-out;
+        }
+        .bottom-bar.hidden-for-input {
+            transform: translateY(100%);
+            pointer-events: none;
+        }
+        .bottom-inner {
+            max-width: 28rem;
+            margin: 0 auto;
+            padding: 1rem 1.25rem;
+        }
+        .bottom-top {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+        }
+        .total-label {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #6b7280;
+            display: flex;
+            align-items: center;
+            gap: 0.375rem;
+        }
+        .badge-fee-on {
+            background-color: #d1fae5;
+            color: #047857;
+            padding: 0.125rem 0.375rem;
+            border-radius: 0.25rem;
+            font-size: 10px;
+            font-weight: 700;
+        }
+        .badge-fee-off {
+            background-color: #f3f4f6;
+            color: #6b7280;
+            padding: 0.125rem 0.375rem;
+            border-radius: 0.25rem;
+            font-size: 10px;
+            font-weight: 700;
+        }
+        .total-amount {
+            font-size: 1.875rem;
+            font-weight: 900;
+            color: #111827;
+            letter-spacing: -0.025em;
+            line-height: 1.2;
+        }
+        .btn-copy {
+            background-color: #ecfdf5;
+            color: #047857;
+            font-weight: 700;
+            font-size: 0.875rem;
+            padding: 0.625rem 1rem;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.375rem;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        .btn-copy:hover {
+            background-color: #d1fae5;
+        }
+        .btn-copy:active {
+            transform: scale(0.95);
+        }
+        .summary-list {
+            max-height: 8rem;
+            overflow-y: auto;
+            padding-bottom: 0.25rem;
+        }
+        .summary-item {
+            background-color: #f9fafb;
+            border: 1px solid #f3f4f6;
+            border-radius: 1rem;
+            padding: 0.625rem;
+            text-align: center;
+        }
+        .summary-name {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #6b7280;
+        }
+        .summary-price {
+            font-size: 1.125rem;
+            font-weight: 900;
+            color: #111827;
+            margin-top: 0.125rem;
+        }
+
+        /* 提示訊息框 (Toast) */
+        .toast {
+            position: fixed;
+            top: 5rem;
+            left: 50%;
+            transform: translate(-50%, 0.5rem);
+            background-color: rgba(17, 24, 39, 0.9);
+            color: #ffffff;
+            padding: 0.75rem 1.25rem;
+            border-radius: 1rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 50;
+            white-space: nowrap;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 頂部標題列 -->
+    <header class="app-header">
+        <div class="header-inner">
+            <div class="header-title-wrap">
+                <span class="header-emoji">🍲</span>
+                <h1 class="header-title">聚餐分帳小幫手</h1>
+            </div>
+            <button onclick="resetDemo()" class="btn-reset">
+                重設範例
+            </button>
+        </div>
+    </header>
+
+    <main class="app-main">
+
+        <!-- 1. 參與朋友區塊 -->
+        <section class="card">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <span>👥</span> 參與的朋友
+                    <span id="friendCount" class="badge-count-emerald">0</span>
+                </h2>
+            </div>
+
+            <!-- 新增朋友輸入框 -->
+            <div class="input-row mb-4">
+                <input type="text" id="newFriendInput" placeholder="輸入朋友名字..." class="input-field flex-1">
+                <button onclick="addFriend()" class="btn-add-friend">
+                    新增
+                </button>
+            </div>
+
+            <!-- 朋友標籤列表 -->
+            <div id="friendsList" class="friends-list">
+                <!-- 由 JS 動態產生 -->
+            </div>
+        </section>
+
+        <!-- 2. 新增菜色區塊 -->
+        <section class="card">
+            <h2 class="section-title mb-3">
+                <span>🍽️</span> 新增一道菜
+            </h2>
+            
+            <div class="space-y-3">
+                <div class="input-row">
+                    <input type="text" id="dishNameInput" placeholder="菜名 (例：宮保雞丁)" class="input-field input-dish-name">
+                    <input type="number" id="dishPriceInput" inputmode="numeric" placeholder="金額 $" class="input-field input-dish-price">
+                </div>
+
+                <div>
+                    <div class="eaters-header">
+                        <span class="eaters-label">誰有吃這道菜？</span>
+                        <button onclick="toggleSelectAllForNewDish()" class="btn-toggle-all">
+                            全選 / 取消全選
+                        </button>
+                    </div>
+                    <!-- 勾選朋友的大按鈕區 -->
+                    <div id="newDishEaters" class="grid-3">
+                        <!-- 由 JS 動態產生 -->
+                    </div>
+                </div>
+
+                <button onclick="addDish()" class="btn-add-dish">
+                    <span>＋</span> 加入這道菜
+                </button>
+            </div>
+        </section>
+
+        <!-- 3. 已點菜色清單 -->
+        <section class="space-y-3">
+            <div class="section-header" style="padding: 0 0.25rem; margin-bottom: 0;">
+                <h2 class="section-title">
+                    <span>🧾</span> 已點明細
+                    <span id="dishCount" class="badge-count-gray">0</span>
+                </h2>
+            </div>
+
+            <div id="dishesList" class="space-y-3">
+                <!-- 由 JS 動態產生 -->
+            </div>
+        </section>
+
+        <!-- 4. 服務費開關 -->
+        <section class="card service-charge-card">
+            <div>
+                <h3 class="service-title">加一成服務費 (10%)</h3>
+                <p class="service-desc">開啟後將自動為總金額與每人分攤加上 10%</p>
+            </div>
+            <label class="switch-wrap">
+                <input type="checkbox" id="serviceChargeToggle" onchange="render()" class="sr-only switch-input" checked>
+                <div class="switch-track"></div>
+            </label>
+        </section>
+
+    </main>
+
+    <!-- 底部固定即時結算面板 -->
+    <div id="bottomSummaryBar" class="bottom-bar">
+        <div class="bottom-inner">
+            <div class="bottom-top">
+                <div>
+                    <div class="total-label">
+                        總金額 <span id="serviceChargeBadge" class="badge-fee-on">含 10% 服務費</span>
+                    </div>
+                    <div class="total-amount" id="totalAmountDisplay">$0</div>
+                </div>
+                <button onclick="copySummary()" class="btn-copy">
+                    <span>📋</span> 複製結果
+                </button>
+            </div>
+
+            <!-- 每人應付金額列表 -->
+            <div id="summaryList" class="grid-3 summary-list">
+                <!-- 由 JS 動態產生 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 自訂提示訊息框 (Toast) -->
+    <div id="toast" class="toast">
+        提示訊息
+    </div>
+
+    <script>
+        // --- 資料狀態 ---
+        const STORAGE_KEY = 'bill_splitter_data_v1';
+        let friends = [];
+        let dishes = [];
+        let newDishSelectedIds = new Set();
+
+        // 儲存資料到手機 (localStorage)
+        function saveData() {
+            try {
+                const payload = {
+                    friends,
+                    dishes,
+                    hasServiceCharge: document.getElementById('serviceChargeToggle').checked
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (e) {
+                console.warn('無法儲存資料到本機:', e);
+            }
+        }
+
+        // 從手機讀取資料 (localStorage)
+        function loadSavedData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return false;
+                const data = JSON.parse(raw);
+                if (Array.isArray(data.friends) && Array.isArray(data.dishes)) {
+                    friends = data.friends;
+                    dishes = data.dishes;
+                    document.getElementById('serviceChargeToggle').checked = 
+                        typeof data.hasServiceCharge === 'boolean' ? data.hasServiceCharge : true;
+                    newDishSelectedIds = new Set(friends.map(f => f.id));
+                    render();
+                    return true;
+                }
+            } catch (e) {
+                console.warn('讀取本機資料失敗:', e);
+            }
+            return false;
+        }
+
+        // 預設範例資料
+        function loadDemoData() {
+            friends = [
+                { id: 'f1', name: '小明' },
+                { id: 'f2', name: '小美' },
+                { id: 'f3', name: '阿倫' }
+            ];
+            dishes = [
+                { id: 'd1', name: '招牌烤鴨', price: 1200, eaters: ['f1', 'f2', 'f3'] },
+                { id: 'd2', name: '金沙豆腐', price: 280, eaters: ['f1', 'f2'] },
+                { id: 'd3', name: '鳳梨蝦球', price: 360, eaters: ['f2', 'f3'] }
+            ];
+            newDishSelectedIds = new Set(friends.map(f => f.id));
+            document.getElementById('serviceChargeToggle').checked = true;
+            render();
+        }
+
+        function resetDemo() {
+            loadDemoData();
+            showToast('已重設為範例資料');
+        }
+
+        // --- 提示訊息工具 ---
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2200);
+        }
+
+        // --- 朋友管理功能 ---
+        function addFriend() {
+            const input = document.getElementById('newFriendInput');
+            const name = input.value.trim();
+            if (!name) {
+                showToast('請輸入朋友的名字');
+                input.focus();
+                return;
+            }
+            if (friends.some(f => f.name === name)) {
+                showToast('已經有叫這個名字的朋友囉！');
+                return;
+            }
+
+            const newId = 'f_' + Date.now();
+            friends.push({ id: newId, name });
+            newDishSelectedIds.add(newId);
+            input.value = '';
+            render();
+            showToast(`已新增朋友：${name}`);
+        }
+
+        function removeFriend(id) {
+            const target = friends.find(f => f.id === id);
+            if (!target) return;
+            friends = friends.filter(f => f.id !== id);
+            newDishSelectedIds.delete(id);
+            dishes.forEach(d => {
+                d.eaters = d.eaters.filter(eid => eid !== id);
+            });
+            render();
+            showToast(`已移除 ${target.name}`);
+        }
+
+        // 支援在輸入框按 Enter 新增朋友
+        document.getElementById('newFriendInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') addFriend();
+        });
+
+        // --- 新增菜色功能 ---
+        function toggleNewDishEater(id) {
+            if (newDishSelectedIds.has(id)) {
+                newDishSelectedIds.delete(id);
+            } else {
+                newDishSelectedIds.add(id);
+            }
+            renderNewDishEaters();
+        }
+
+        function toggleSelectAllForNewDish() {
+            if (newDishSelectedIds.size === friends.length) {
+                newDishSelectedIds.clear();
+            } else {
+                newDishSelectedIds = new Set(friends.map(f => f.id));
+            }
+            renderNewDishEaters();
+        }
+
+        function addDish() {
+            const nameInput = document.getElementById('dishNameInput');
+            const priceInput = document.getElementById('dishPriceInput');
+            const name = nameInput.value.trim();
+            const price = parseInt(priceInput.value, 10);
+
+            if (!name) {
+                showToast('請輸入菜名');
+                nameInput.focus();
+                return;
+            }
+            if (isNaN(price) || price <= 0) {
+                showToast('請輸入正確的價錢');
+                priceInput.focus();
+                return;
+            }
+            if (newDishSelectedIds.size === 0) {
+                showToast('請至少勾選一位有吃的人');
+                return;
+            }
+
+            dishes.unshift({
+                id: 'd_' + Date.now(),
+                name,
+                price,
+                eaters: Array.from(newDishSelectedIds)
+            });
+
+            nameInput.value = '';
+            priceInput.value = '';
+            newDishSelectedIds = new Set(friends.map(f => f.id));
+            render();
+            showToast(`已加入「${name}」`);
+        }
+
+        function removeDish(id) {
+            dishes = dishes.filter(d => d.id !== id);
+            render();
+            showToast('已刪除這道菜');
+        }
+
+        function toggleExistingDishEater(dishId, friendId) {
+            const dish = dishes.find(d => d.id === dishId);
+            if (!dish) return;
+            if (dish.eaters.includes(friendId)) {
+                dish.eaters = dish.eaters.filter(id => id !== friendId);
+            } else {
+                dish.eaters.push(friendId);
+            }
+            render();
+        }
+
+        // --- 精準分帳演算法 (確保加總絕對等於總金額) ---
+        function calculateSplits() {
+            const hasServiceCharge = document.getElementById('serviceChargeToggle').checked;
+            let subtotal = 0;
+            const rawShares = {};
+            friends.forEach(f => rawShares[f.id] = 0);
+
+            dishes.forEach(dish => {
+                // 沒人勾選的菜先不算進總金額與分攤
+                if (dish.eaters.length > 0) {
+                    subtotal += dish.price;
+                    const share = dish.price / dish.eaters.length;
+                    dish.eaters.forEach(eid => {
+                        if (rawShares[eid] !== undefined) {
+                            rawShares[eid] += share;
+                        }
+                    });
+                }
+            });
+
+            const multiplier = hasServiceCharge ? 1.1 : 1.0;
+            const totalAmount = Math.round(subtotal * multiplier);
+
+            const validFriends = friends.filter(f => rawShares[f.id] > 0);
+            if (validFriends.length === 0 || totalAmount === 0) {
+                const emptyResult = {};
+                friends.forEach(f => emptyResult[f.id] = 0);
+                return { totalAmount, subtotal, hasServiceCharge, shares: emptyResult };
+            }
+
+            const exactWithFee = friends.map(f => {
+                const exact = rawShares[f.id] * multiplier;
+                const floorVal = Math.floor(exact);
+                return {
+                    id: f.id,
+                    floor: floorVal,
+                    remainder: exact - floorVal
+                };
+            });
+
+            let currentSum = exactWithFee.reduce((acc, item) => acc + item.floor, 0);
+            let diff = totalAmount - currentSum;
+
+            exactWithFee.sort((a, b) => b.remainder - a.remainder);
+            for (let i = 0; i < exactWithFee.length && diff > 0; i++) {
+                exactWithFee[i].floor += 1;
+                diff--;
+            }
+
+            const finalShares = {};
+            exactWithFee.forEach(item => {
+                finalShares[item.id] = item.floor;
+            });
+
+            return { totalAmount, subtotal, hasServiceCharge, shares: finalShares };
+        }
+
+        // --- 複製結果到剪貼簿 ---
+        function copySummary() {
+            const result = calculateSplits();
+            let text = `🍲 聚餐分帳明細\n`;
+            text += `總金額：$${result.totalAmount.toLocaleString()} ${result.hasServiceCharge ? '(含10%服務費)' : '(無服務費)'}\n`;
+            text += `────────────\n`;
+            friends.forEach(f => {
+                text += `${f.name}：$${(result.shares[f.id] || 0).toLocaleString()}\n`;
+            });
+            text += `────────────\n`;
+            text += `共 ${dishes.length} 道菜`;
+
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            textArea.style.left = "-9999px";
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast('已複製分帳明細！可以貼到 LINE 囉');
+            } catch (err) {
+                showToast('複製失敗，請手動截圖');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        // --- 畫面渲染 ---
+        function renderFriendsList() {
+            const container = document.getElementById('friendsList');
+            document.getElementById('friendCount').textContent = friends.length;
+
+            if (friends.length === 0) {
+                container.innerHTML = `<div class="empty-friends">尚未新增朋友，請在上方輸入名字</div>`;
+                return;
+            }
+
+            container.innerHTML = friends.map(f => `
+                <div class="friend-chip">
+                    <span>${escapeHtml(f.name)}</span>
+                    <button onclick="removeFriend('${f.id}')" aria-label="刪除 ${escapeHtml(f.name)}" class="btn-remove-friend">
+                        ×
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function renderNewDishEaters() {
+            const container = document.getElementById('newDishEaters');
+            if (friends.length === 0) {
+                container.innerHTML = `<div class="empty-eaters-hint">請先新增朋友</div>`;
+                return;
+            }
+
+            container.innerHTML = friends.map(f => {
+                const isSelected = newDishSelectedIds.has(f.id);
+                return `
+                    <button type="button" onclick="toggleNewDishEater('${f.id}')" class="btn-eater truncate ${isSelected ? 'selected' : ''}">
+                        ${isSelected ? '✓ ' : ''}${escapeHtml(f.name)}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderDishesList() {
+            const container = document.getElementById('dishesList');
+            document.getElementById('dishCount').textContent = dishes.length;
+
+            if (dishes.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-dishes">
+                        <div class="empty-dishes-emoji">🍽️</div>
+                        <div class="empty-dishes-text">還沒有新增任何菜色</div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = dishes.map(dish => {
+                const eaterCount = dish.eaters.length;
+                const perPerson = eaterCount > 0 ? Math.round(dish.price / eaterCount) : 0;
+
+                return `
+                    <div class="card card-compact">
+                        <div class="dish-card-top">
+                            <div>
+                                <h3 class="dish-name">${escapeHtml(dish.name)}</h3>
+                                <div class="dish-meta">
+                                    ${eaterCount > 0 
+                                        ? `${eaterCount} 人分攤 · 每人約 $${perPerson}` 
+                                        : '<span class="dish-warn">⚠️ 尚未勾選誰有吃</span>'}
+                                </div>
+                            </div>
+                            <div class="dish-price-wrap">
+                                <span class="dish-price">$${dish.price.toLocaleString()}</span>
+                                <button onclick="removeDish('${dish.id}')" aria-label="刪除菜色" class="btn-delete-dish">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="dish-eaters-row">
+                            ${friends.map(f => {
+                                const ate = dish.eaters.includes(f.id);
+                                return `
+                                    <button onclick="toggleExistingDishEater('${dish.id}', '${f.id}')" class="btn-dish-eater ${ate ? 'ate' : ''}">
+                                        ${escapeHtml(f.name)}
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderSummary() {
+            const result = calculateSplits();
+            document.getElementById('totalAmountDisplay').textContent = `$${result.totalAmount.toLocaleString()}`;
+            
+            const badge = document.getElementById('serviceChargeBadge');
+            if (result.hasServiceCharge) {
+                badge.textContent = '含 10% 服務費';
+                badge.className = 'badge-fee-on';
+            } else {
+                badge.textContent = '無服務費';
+                badge.className = 'badge-fee-off';
+            }
+
+            const container = document.getElementById('summaryList');
+            if (friends.length === 0) {
+                container.innerHTML = `<div class="empty-eaters-hint">請先新增朋友</div>`;
+                return;
+            }
+
+            container.innerHTML = friends.map(f => `
+                <div class="summary-item">
+                    <div class="summary-name truncate">${escapeHtml(f.name)}</div>
+                    <div class="summary-price">$${(result.shares[f.id] || 0).toLocaleString()}</div>
+                </div>
+            `).join('');
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+            });
+        }
+
+        function render() {
+            renderFriendsList();
+            renderNewDishEaters();
+            renderDishesList();
+            renderSummary();
+            saveData();
+        }
+
+        // 初始化：優先讀取手機儲存的資料，沒有才載入範例
+        window.onload = function() {
+            if (!loadSavedData()) {
+                loadDemoData();
+            }
+
+            // 輸入時隱藏底部總金額區塊，避免手機鍵盤跳出時蓋住輸入框
+            const bottomBar = document.getElementById('bottomSummaryBar');
+            let hideTimer = null;
+
+            document.addEventListener('focusin', (e) => {
+                if (e.target.tagName === 'INPUT' && (e.target.type === 'text' || e.target.type === 'number')) {
+                    clearTimeout(hideTimer);
+                    bottomBar.classList.add('hidden-for-input');
+                }
+            });
+
+            document.addEventListener('focusout', (e) => {
+                if (e.target.tagName === 'INPUT' && (e.target.type === 'text' || e.target.type === 'number')) {
+                    hideTimer = setTimeout(() => {
+                        const active = document.activeElement;
+                        const isStillTyping = active && active.tagName === 'INPUT' && (active.type === 'text' || active.type === 'number');
+                        if (!isStillTyping) {
+                            bottomBar.classList.remove('hidden-for-input');
+                        }
+                    }, 150);
+                }
+            });
+        };
+    </script>
+</body>
+</html>

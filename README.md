@@ -62,4 +62,6 @@ EmilyDuet 的「Android AI 教學」第 2 集：<https://www.youtube.com/channel
 
 ## 授權
 
-MIT。程式碼由 Gemini 產生，我們測試並要求修正。Gemini、Android 是 Google 的商標，本專案與 Google 無關。
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hant)：可以分享和修改，請標示 EmilyDuet 並附上本專案連結，不可以商業使用。
+
+程式碼由 Gemini 產生，我們測試並要求修正。公開版多加了 EmilyDuet 署名，沒加署名的原檔在 [versions](versions)。Gemini、Android 是 Google 的商標，本專案與 Google 無關。
