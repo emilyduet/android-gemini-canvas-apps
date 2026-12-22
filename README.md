@@ -58,7 +58,9 @@
 
 ## 影片
 
-EmilyDuet 的「Android AI 教學」第 2 集：<https://www.youtube.com/channel/UC3T-DiCgDp4_JdcTGE6ZIFQ>
+- 完整教學（5 分鐘，2026-12-24 15:00 公開）：<https://youtu.be/IWZBKyWO7CI>
+- 40 秒版（2026-12-24 17:00 公開）：<https://youtube.com/shorts/oXv6sAH70CA>
+- EmilyDuet 頻道：<https://www.youtube.com/channel/UC3T-DiCgDp4_JdcTGE6ZIFQ>
 
 ## 授權
 
